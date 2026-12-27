@@ -1,6 +1,6 @@
 # Vitali-Sense
 
-Phase 1 is a local development workspace for synthetic, device-initiated 30-second sessions. The React root deliberately renders nothing. Functions exports no endpoints. There is no device connection or patient workflow yet.
+Vitali-Sense is a local development workspace for synthetic, device-initiated 30-second sessions. The React root deliberately renders nothing. Functions exposes local staff context, invitation, suspension and grant operations.
 
 ## Local setup
 
@@ -10,6 +10,7 @@ Use Node 24, npm 11 and a JDK on PATH (tested with Java 21, prefer 25 for future
 |---|---|
 | `npm run check` | Strict TypeScript, Vitest and both workspace builds |
 | `npm run format:check` | Check source formatting |
+| `npm run test:integration` | Run server access tests against isolated demo emulators |
 | `npm run smoke` | Build, start the four emulators, verify them and shut down |
 | `npm run emulators` | Keep local emulators running until Ctrl+C |
 | `npm run dev` | Start the empty Vite development shell on loopback |

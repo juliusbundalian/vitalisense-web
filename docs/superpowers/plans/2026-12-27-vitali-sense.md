@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Approved for Phase 1 only. Later implementation requires separate approval.
+- Phase 1 and local Phase 2 approved. Later implementation requires separate approval.
 - One device-initiated 30-second session per attempt. No browser start command.
 - Synthetic data and local emulators first. No privileged Firebase credentials on devices.
 - No final UI, visual system, raw waveform archive, model integration or production deployment in this phase.
@@ -92,11 +92,11 @@ Each task names proposed files relative to root. Add the corresponding tests bef
 **Files** `firebase.json, firestore.rules, firestore.indexes.json, functions/{package.json,src/index.ts,src/access/policy.ts,src/access/audit.ts,src/access/members.ts}, tests/access.test.ts`  
 **Interface** authorize(context, action, patientId?) → Scope or denial. Expose context and member callables from §6.
 
-- [ ] Write the failing tests. Deny direct reads, writes and lists even for admins. Deny absent attestation, disabled membership, revoked tokens, unverified accounts, cross-organization IDs and self-promotion. A grant removed before the next call blocks it. Fail closed on audit error.
-- [ ] Run `npx firebase emulators:exec --project demo-vitali-sense --only auth,firestore,functions "npx vitest run tests/access.test.ts"` and verify the expected failure.
-- [ ] Add local Auth, Functions and Firestore emulators. Seed two synthetic organizations. Test factor, revocation and App Check verification through injected verifiers and reserve real token enforcement for staging. Implement inactive invitation recovery and sanitized audit.
-- [ ] Repeat the same command. All named cases must pass.
-- [ ] Review and commit the access changes with their tests.
+- [x] Write the failing tests. Deny direct reads, writes and lists even for admins. Deny absent attestation, disabled membership, revoked tokens, unverified accounts, cross-organization IDs and self-promotion. A grant removed before the next call blocks it. Fail closed on audit error.
+- [x] Run `npm run test:integration` and verify the expected failure.
+- [x] Add local Auth, Functions and Firestore emulators. Seed two synthetic organizations. Test factor, revocation and App Check verification through injected verifiers and reserve real token enforcement for staging. Implement inactive invitation recovery and sanitized audit.
+- [x] Repeat the same command. All named cases must pass.
+- [x] Review and commit the access changes with their tests.
 
 ### T3 · Granted patient records
 

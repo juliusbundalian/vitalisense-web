@@ -18,7 +18,8 @@
     "check": "npm run typecheck && npm test && npm run build",
     "emulators": "npm run build && node tools/emulators.mjs",
     "smoke": "npm run build && node tools/emulators.mjs smoke",
-    "format:check": "prettier --check \"web/src/**/*.tsx\" \"packages/**/*.ts\" \"functions/src/**/*.ts\" \"tests/*\" \"tools/*.mjs\""
+    "format:check": "prettier --check \"web/src/**/*.tsx\" \"packages/**/*.ts\" \"functions/src/**/*.ts\" \"tests/*\" \"tools/*.mjs\"",
+    "test:integration": "npm run build -w functions && node tools/emulators.mjs integration"
   },
   "version": "0.1.0",
   "devDependencies": {
