@@ -104,11 +104,11 @@ Each task names proposed files relative to root. Add the corresponding tests bef
 **Files** `functions/src/patients/{profiles,history,grants}.ts, tests/patients.test.ts`  
 **Interface** §6 chart callables → Patient, HistoryEntry or scoped Page<T>
 
-- [ ] Write the failing tests. Create once under a retried request, verify initial grant, reject changed input under the same key, stale revision, cross-patient amendment and cursor reuse. Confirm history retains the original.
-- [ ] Run `npx firebase emulators:exec --project demo-vitali-sense --only auth,firestore,functions "npx vitest run tests/patients.test.ts"` and verify the expected failure.
-- [ ] Implement transactional receipts, roster pagination, profile updates, history and archive checks. Add required indexes and register exports.
-- [ ] Repeat the same command. All named cases must pass.
-- [ ] Review and commit the patients changes with their tests.
+- [x] Write the failing tests. Create once under a retried request, verify initial grant, reject changed input under the same key, stale revision, cross-patient amendment and cursor reuse. Confirm history retains the original.
+- [x] Run `npm run test:integration` and verify the expected failure.
+- [x] Implement transactional receipts, roster pagination, profile updates, history and archive checks. Add required indexes and register exports.
+- [x] Repeat the same command. All named cases must pass.
+- [x] Review and commit the patients changes with their tests.
 
 ## Phase 3 · Device trust and capture
 

@@ -11,6 +11,14 @@ import {
 } from "./access/members";
 import type { Context } from "./access/policy";
 
+import {
+  createPatient,
+  getPatient,
+  listPatients,
+  updatePatient,
+} from "./patients/profiles";
+import { appendHistory, listHistory } from "./patients/history";
+
 const app = initializeApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -51,3 +59,10 @@ export const getContextV1 = callable(getContext);
 export const inviteMemberV1 = callable(inviteMember);
 export const suspendMemberV1 = callable(suspendMember);
 export const setGrantV1 = callable(setGrant);
+
+export const createPatientV1 = callable(createPatient);
+export const getPatientV1 = callable(getPatient);
+export const listPatientsV1 = callable(listPatients);
+export const updatePatientV1 = callable(updatePatient);
+export const appendHistoryV1 = callable(appendHistory);
+export const listHistoryV1 = callable(listHistory);

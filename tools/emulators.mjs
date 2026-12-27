@@ -15,7 +15,9 @@ const args = [
 ];
 if (smoke) args.push("node tests/emulators.mjs");
 if (integration)
-  args.push("node node_modules/vitest/vitest.mjs run tests/access.test.ts");
+  args.push(
+    "node node_modules/vitest/vitest.mjs run tests/access.test.ts tests/patients.test.ts",
+  );
 const { status, error } = spawnSync(
   process.execPath,
   [resolve("node_modules/firebase-tools/lib/bin/firebase.js"), ...args],

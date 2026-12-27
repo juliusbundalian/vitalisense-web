@@ -79,7 +79,7 @@ async function check(
   )
     throw deny();
   if (permission === "chart") {
-    if (!patientId || !id.safeParse(patientId).success) throw deny();
+    if (!patientId || !id.safeParse(patientId).success) throw invalid();
     const grant = await tx.get(member.collection("grants").doc(patientId));
     if (grant.get("active") !== true) throw deny();
   }
@@ -160,6 +160,7 @@ export async function receipt<T>(
   action: string,
   input: { requestId: string },
   write: () => Promise<{ result: T; target: DocumentReference }>,
+  onReplay?: (result: T) => Promise<void>,
 ) {
   const key = digest([scope.uid, action, input.requestId]);
   const ref = scope.org.collection("requests").doc(key);
@@ -167,8 +168,10 @@ export async function receipt<T>(
   const inputDigest = digest(input);
   if (saved.exists) {
     if (saved.get("inputDigest") !== inputDigest) throw conflict();
+    const result = saved.get("result") as T;
+    await onReplay?.(result);
     return {
-      result: saved.get("result") as T,
+      result,
       target: scope.org.firestore.doc(saved.get("resourceRef")),
     };
   }
