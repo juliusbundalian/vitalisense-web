@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
+import { audit } from "./audit";
 import {
   type Context,
   run,
@@ -95,7 +96,7 @@ const inviteSchema = z.strictObject({
 });
 export async function inviteMember(ctx: Context, input: unknown) {
   const action = "inviteMemberV1";
-  const invitation = await run(ctx, action, "admin", async (tx, scope) => {
+  const reservation = await run(ctx, action, "admin", async (tx, scope) => {
     const data = parse(inviteSchema, input);
     const { uid, requestId } = data;
     if (uid === ctx.uid) throw deny();
@@ -104,75 +105,98 @@ export async function inviteMember(ctx: Context, input: unknown) {
     const member = await tx.get(target);
     const user = await tx.get(directory);
     if (user.exists && user.get("orgId") !== scope.orgId) throw deny();
-    if (member.exists || user.exists) {
+    const matches =
+      member.get("verifiedBy") === ctx.uid &&
+      member.get("invitationId") === requestId;
+    const reserved = await receipt(
+      tx,
+      scope,
+      "reserveInvitation",
+      data,
+      async () => {
+        if (
+          user.exists ||
+          (member.exists && member.get("status") !== "pending")
+        )
+          throw deny();
+        // A fresh request can correct a pending invitation. Only verified accounts get a routing entry.
+        tx.set(target, {
+          schemaVersion: 1,
+          status: "pending",
+          revision: 0,
+          roles: data.roles,
+          verifiedBy: ctx.uid,
+          invitationId: requestId,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        return { target, result: { uid } };
+      },
+      async () => {
+        if (!matches || member.get("status") === "suspended") throw deny();
+      },
+    );
+    return {
+      ...reserved,
+      pending: member.get("status") !== "active",
+      result: { org: scope.org, invitation: data },
+    };
+  });
+  const { org, invitation } = reservation;
+  const provisioning = { ...ctx, stage: "-provision" };
+  try {
+    const account = await ctx.auth.getUser(invitation.uid).catch((error) => {
+      if (error.code === "auth/user-not-found") throw conflict();
+      throw unavailable();
+    });
+    if (
+      account.disabled ||
+      !account.emailVerified ||
+      account.email !== invitation.email
+    )
+      throw conflict();
+  } catch (error) {
+    await audit(
+      provisioning,
+      action,
+      org,
+      "failed",
+      null,
+      undefined,
+      invitation.requestId,
+    );
+    throw error;
+  }
+  return run(provisioning, action, "admin", async (tx, scope) => {
+    const target = scope.org.collection("members").doc(invitation.uid);
+    const directory = ctx.db.doc("users/" + invitation.uid);
+    const member = await tx.get(target);
+    const user = await tx.get(directory);
+    if (
+      scope.orgId !== org.id ||
+      (user.exists && user.get("orgId") !== scope.orgId) ||
+      member.get("verifiedBy") !== ctx.uid ||
+      member.get("invitationId") !== invitation.requestId ||
+      member.get("status") === "suspended"
+    )
+      throw deny();
+    return receipt(tx, scope, action, invitation, async () => {
       if (
-        member.get("verifiedBy") !== ctx.uid ||
-        member.get("invitationId") !== requestId ||
-        member.get("status") === "suspended"
+        member.get("status") !== "pending" ||
+        user.exists ||
+        JSON.stringify(member.get("roles")) !== JSON.stringify(invitation.roles)
       )
-        throw deny();
-    } else {
+        throw conflict();
+      const result = { status: "active", revision: 1 };
+      tx.update(target, result);
       tx.create(directory, {
         schemaVersion: 1,
         orgId: scope.orgId,
-        status: "pending",
+        status: "active",
+        provisionedAt: FieldValue.serverTimestamp(),
       });
-      tx.create(target, {
-        schemaVersion: 1,
-        status: "pending",
-        revision: 0,
-        roles: data.roles,
-        verifiedBy: ctx.uid,
-        invitationId: requestId,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-    }
-    return { target, result: data };
+      return { target, result };
+    });
   });
-  const account = await ctx.auth.getUser(invitation.uid).catch((error) => {
-    if (error.code === "auth/user-not-found") throw conflict();
-    throw unavailable();
-  });
-  if (
-    account.disabled ||
-    !account.emailVerified ||
-    account.email !== invitation.email
-  )
-    throw conflict();
-  return run(
-    { ...ctx, requestTrace: ctx.requestTrace + "-activate" },
-    action,
-    "admin",
-    async (tx, scope) => {
-      const target = scope.org.collection("members").doc(invitation.uid);
-      const directory = ctx.db.doc("users/" + invitation.uid);
-      const member = await tx.get(target);
-      const user = await tx.get(directory);
-      if (
-        user.get("orgId") !== scope.orgId ||
-        member.get("verifiedBy") !== ctx.uid ||
-        member.get("invitationId") !== invitation.requestId ||
-        member.get("status") === "suspended"
-      )
-        throw deny();
-      return receipt(tx, scope, action, invitation, async () => {
-        if (
-          member.get("status") !== "pending" ||
-          user.get("status") !== "pending" ||
-          JSON.stringify(member.get("roles")) !==
-            JSON.stringify(invitation.roles)
-        )
-          throw conflict();
-        const result = { status: "active", revision: 1 };
-        tx.update(target, result);
-        tx.update(directory, {
-          status: "active",
-          provisionedAt: FieldValue.serverTimestamp(),
-        });
-        return { target, result };
-      });
-    },
-  );
 }
 
 const suspendSchema = z.strictObject({

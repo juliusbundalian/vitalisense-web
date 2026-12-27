@@ -9,21 +9,23 @@ export function audit(
   ctx: Context,
   action: string,
   org: DocumentReference | undefined,
-  outcome: "allowed" | "denied",
+  outcome: "allowed" | "denied" | "pending" | "failed",
   targetRef: string | null,
   tx?: Transaction,
+  requestId?: string,
 ) {
   const events = org
     ? org.collection("audit")
     : ctx.db.collection("accessDenials");
-  const event = events.doc(ctx.requestTrace);
+  const event = events.doc(ctx.requestTrace + (ctx.stage ?? ""));
   const data = {
     schemaVersion: 1,
     actorId: ctx.uid || null,
     action,
     outcome,
     targetRef,
-    requestId: ctx.requestTrace,
+    traceId: ctx.requestTrace,
+    requestId: requestId ?? ctx.requestTrace,
     at: FieldValue.serverTimestamp(),
   };
   if (tx) tx.create(event, data);

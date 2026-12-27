@@ -15,6 +15,7 @@ export type Context = {
   auth: Auth;
   uid: string;
   requestTrace: string;
+  stage?: string;
   attested: boolean;
   verify: () => Promise<{
     uid: string;
@@ -100,7 +101,12 @@ export async function run<T>(
   operation: (
     tx: Transaction,
     scope: Scope,
-  ) => Promise<{ result: T; target?: DocumentReference }>,
+  ) => Promise<{
+    result: T;
+    target?: DocumentReference;
+    requestId?: string;
+    pending?: boolean;
+  }>,
   patientId?: string,
 ) {
   let org: DocumentReference | undefined;
@@ -118,8 +124,16 @@ export async function run<T>(
     return await ctx.db.runTransaction(async (tx) => {
       const scope = await check(tx, ctx, permission, patientId);
       org = scope.org;
-      const { result, target } = await operation(tx, scope);
-      audit(ctx, action, org, "allowed", target?.path ?? scope.member.path, tx);
+      const { result, target, requestId, pending } = await operation(tx, scope);
+      audit(
+        ctx,
+        action,
+        org,
+        pending ? "pending" : "allowed",
+        target?.path ?? scope.member.path,
+        tx,
+        requestId,
+      );
       return result;
     });
   } catch (error) {
@@ -172,6 +186,7 @@ export async function receipt<T>(
     await onReplay?.(result);
     return {
       result,
+      requestId: input.requestId,
       target: scope.org.firestore.doc(saved.get("resourceRef")),
     };
   }
@@ -185,5 +200,5 @@ export async function receipt<T>(
     result,
     createdAt: FieldValue.serverTimestamp(),
   });
-  return { result, target };
+  return { result, target, requestId: input.requestId };
 }

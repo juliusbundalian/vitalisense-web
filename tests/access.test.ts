@@ -210,12 +210,35 @@ describe.runIf(integration)("server-only access", () => {
     const uid = randomUUID(),
       email = uid + "@example.test";
     const req = { ...mutation(), uid, email, roles: ["clinician"] };
-    await expect(inviteMember(context(admin), req)).rejects.toMatchObject({
+    const failed = context(admin);
+    await expect(inviteMember(failed, req)).rejects.toMatchObject({
       code: "failed-precondition",
     });
     expect((await member(uid).get()).get("status")).toBe("pending");
+    const events = await org
+      .collection("audit")
+      .where("traceId", "==", failed.requestTrace)
+      .get();
+    expect(events.docs.map((doc) => doc.get("outcome")).sort()).toEqual([
+      "failed",
+      "pending",
+    ]);
+    expect(
+      events.docs.every((doc) => doc.get("requestId") === req.requestId),
+    ).toBe(true);
+    expect(JSON.stringify(events.docs.map((doc) => doc.data()))).not.toContain(
+      email,
+    );
     await expect(getContext(context(uid), input)).rejects.toMatchObject(denied);
     await auth.createUser({ uid, email, emailVerified: true });
+    await expect(
+      inviteMember(context(admin), { ...req, email: "changed@example.test" }),
+    ).rejects.toMatchObject({ code: "failed-precondition" });
+    const anotherUid = randomUUID();
+    await expect(
+      inviteMember(context(admin), { ...req, uid: anotherUid }),
+    ).rejects.toMatchObject({ code: "failed-precondition" });
+    expect((await member(anotherUid).get()).exists).toBe(false);
     expect(await inviteMember(context(admin), req)).toMatchObject({
       status: "active",
       revision: 1,
@@ -227,6 +250,27 @@ describe.runIf(integration)("server-only access", () => {
     });
     expect((await auth.getUser(uid)).disabled).toBe(true);
     await expect(getContext(context(uid), input)).rejects.toMatchObject(denied);
+  });
+  test("a new request can correct a pending invitation without reviving the old one", async () => {
+    const uid = randomUUID(),
+      email = uid + "@example.test";
+    const wrong = {
+      ...mutation(),
+      uid,
+      email: "typo@example.test",
+      roles: ["clinician"],
+    };
+    await auth.createUser({ uid, email, emailVerified: true });
+    await expect(inviteMember(context(admin), wrong)).rejects.toMatchObject({
+      code: "failed-precondition",
+    });
+    const corrected = { ...wrong, ...mutation(), email };
+    expect(await inviteMember(context(admin), corrected)).toMatchObject({
+      status: "active",
+    });
+    await expect(inviteMember(context(admin), wrong)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
   });
   test("denials log metadata without payloads", async () => {
     const actor = context(clinician);

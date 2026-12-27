@@ -11,7 +11,6 @@ import {
   id,
   deny,
   invalid,
-  parse,
   run,
   version,
 } from "../access/policy";
@@ -45,10 +44,17 @@ export function chart<T extends { patientId: string }, R>(
     action,
     "chart",
     async (tx, scope) => {
-      const data = parse(schema, input);
+      if (!parsed.success) throw invalid();
+      const data = parsed.data;
       const target = scope.org.collection("patients").doc(data.patientId);
       const result = await operation(tx, scope, target, data);
-      return { target, result };
+      return {
+        target,
+        result,
+        ...("requestId" in data && typeof data.requestId === "string"
+          ? { requestId: data.requestId }
+          : {}),
+      };
     },
     parsed.data?.patientId,
   );
