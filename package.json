@@ -1,0 +1,38 @@
+{
+  "name": "vitali-sense",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "packages/contracts",
+    "functions",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run build -w functions && npm run build -w web",
+    "check": "npm run typecheck && npm test && npm run build",
+    "emulators": "npm run build && node tools/emulators.mjs",
+    "smoke": "npm run build && node tools/emulators.mjs smoke",
+    "format:check": "prettier --check \"web/src/**/*.tsx\" \"packages/**/*.ts\" \"functions/src/**/*.ts\" \"tests/*\" \"tools/*.mjs\""
+  },
+  "version": "0.1.0",
+  "devDependencies": {
+    "@types/node": "^24",
+    "esbuild": "0.28.2",
+    "firebase-tools": "^15",
+    "prettier": "^3",
+    "typescript": "^6",
+    "vite": "8.4.5",
+    "vitest": "^4"
+  },
+  "overrides": {
+    "firebase-tools": {
+      "tar": "8.2.2"
+    }
+  }
+}

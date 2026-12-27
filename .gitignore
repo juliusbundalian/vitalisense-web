@@ -1,0 +1,14 @@
+node_modules/
+dist/
+functions/lib/
+.superpowers/
+.firebase/
+.env*
+!.env.example
+*debug*.log
+*.local
+*.pem
+*serviceAccount*.json
+*firebase-adminsdk*.json
+coverage/
+.DS_Store

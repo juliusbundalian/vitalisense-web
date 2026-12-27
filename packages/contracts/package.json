@@ -1,0 +1,11 @@
+{
+  "name": "@vitali-sense/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/session.ts",
+  "version": "0.1.0",
+  "dependencies": {
+    "zod": "^4",
+    "jsonc-parser": "^3"
+  }
+}

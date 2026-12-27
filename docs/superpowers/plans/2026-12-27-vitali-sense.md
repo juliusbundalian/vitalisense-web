@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Review draft only. No execution until design and development scope are approved.
+- Approved for Phase 1 only. Later implementation requires separate approval.
 - One device-initiated 30-second session per attempt. No browser start command.
 - Synthetic data and local emulators first. No privileged Firebase credentials on devices.
 - No final UI, visual system, raw waveform archive, model integration or production deployment in this phase.
@@ -33,8 +33,8 @@
 
 - [ ] Product signs off on the patient confirmation procedure, permissions and offline-start policy in the spec.
 - [ ] Engineering reviews storage estimates, signing feasibility and test vectors with firmware. Record unresolved hardware values as simulator-only.
-- [ ] Confirm the working folder is the intended new repository and approve Git initialization or provide the existing repository before the first development commit.
-- [ ] Approve the local-only milestone separately from future hardware, UI and cloud work.
+- [x] Confirm the working folder is the intended new repository and approve Git initialization or provide the existing repository before the first development commit.
+- [x] Approve the local-only milestone separately from future hardware, UI and cloud work.
 
 **Exit** — A recorded decision for each pilot assumption and permission to begin the selected tasks. No application changes are part of this review.
 
@@ -68,21 +68,21 @@ Use npm workspaces at root. Bundle shared contracts into the Functions build and
 
 ## Verification convention
 
-Each task names proposed files relative to root. Add the corresponding tests before implementation. Set up the minimal test runner in T1 and emulator harness in T2 before the first red check in each. Build Functions before emulator checks once exports exist. Each backend task updates functions/src/index.ts and firestore.indexes.json when it adds handlers or indexed queries. For each red check, confirm the named assertion or absent feature caused the failure. A broken environment does not count. After each green check, run type checks and the accumulated suite, review the diff and commit only that task's files in the approved repository. No commands below have run.
+Each task names proposed files relative to root. Add the corresponding tests before implementation. Set up the minimal test runner in T1 and emulator harness in T2 before the first red check in each. Build Functions before emulator checks once exports exist. Each backend task updates functions/src/index.ts and firestore.indexes.json when it adds handlers or indexed queries. For each red check, confirm the named assertion or absent feature caused the failure. A broken environment does not count. After each green check, run type checks and the accumulated suite, review the diff and commit only that task's files in the approved repository. Completed steps are checked below.
 
 ## Phase 1 · Local contracts
 
-### T1 · Session contract and workspace
+### Task 1: Session contract and workspace
 
 **Requires** Phase 0  
 **Files** `package.json, tsconfig.json, package-lock.json, .gitignore, packages/contracts/{package.json,src/session.ts}, tests/session.test.ts`  
 **Interface** parseEvent(bytes) → StartEvent | ResultEvent or validation error
 
-- [ ] Write the failing tests. Accept the spec fixture, preserve null with reason, reject patientId, wrong units, duplicate JSON keys, nonfinite values and a 29-second complete result. Accept an explicitly aborted attempt.
-- [ ] Run `npx vitest run tests/contracts.test.ts` and verify the expected failure.
-- [ ] Set up the local runner, strict types and versioned allowlist. Keep wire parsing separate from clinical validation.
-- [ ] Repeat the same command. All named cases must pass.
-- [ ] Review and commit the contracts changes with their tests.
+- [x] Write the failing tests. Accept the spec fixture, preserve null with reason, reject patientId, wrong units, duplicate JSON keys, nonfinite values and a 29-second complete result. Accept an explicitly aborted attempt.
+- [x] Run `npx vitest run tests/session.test.ts` and verify the expected failure.
+- [x] Set up the local runner, strict types and versioned allowlist. Keep wire parsing separate from clinical validation.
+- [x] Repeat the same command. All named cases must pass.
+- [x] Review and commit the contracts changes with their tests.
 
 ## Phase 2 · Access and patient records
 
