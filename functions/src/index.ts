@@ -23,7 +23,7 @@ const app = initializeApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 function callable(handler: (ctx: Context, input: unknown) => Promise<unknown>) {
-  return onCall(async (request) => {
+  return onCall({ region: "asia-east1" }, async (request) => {
     const requestTrace = randomUUID();
     const context: Context = {
       auth,

@@ -1,3 +1,5 @@
+import { deleteApp } from "firebase/app";
+import { createFirebaseClient } from "../web/src/platform/firebase";
 import { describe, expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { fixtures, integration, input, mutation } from "./emulator";
@@ -55,7 +57,7 @@ describe.runIf(integration)("server-only access", () => {
       "content-type": "application/json",
     };
     const callable = await fetch(
-      "http://127.0.0.1:5001/demo-vitali-sense/us-central1/getContextV1",
+      "http://127.0.0.1:5001/demo-vitali-sense/asia-east1/getContextV1",
       { method: "POST", headers, body: JSON.stringify({ data: input }) },
     );
     expect(callable.status).toBe(403);
@@ -72,6 +74,23 @@ describe.runIf(integration)("server-only access", () => {
         })
       ).status,
     ).toBe(403);
+  });
+  test("web sign-in uses the demo emulators, rejects missing attestation and signs out", async () => {
+    const uid = randomUUID();
+    const email = uid + "@example.test";
+    const password = "Synthetic-only-123";
+    await auth.createUser({ uid, email, password, emailVerified: true });
+    const client = createFirebaseClient();
+    try {
+      expect((await client.signIn(email, password)).user.uid).toBe(uid);
+      await expect(client.getContext()).rejects.toMatchObject({
+        code: "functions/permission-denied",
+      });
+      await client.signOut();
+      expect(client.auth.currentUser).toBeNull();
+    } finally {
+      await deleteApp(client.auth.app);
+    }
   });
   test("context derives organization and audits the read", async () => {
     const actor = context(admin);

@@ -24,7 +24,7 @@ assert.equal(
 );
 assert.match(await (await local(5002, "/")).text(), /Vitali-Sense/);
 assert.equal(
-  (await local(5001, "/" + project + "/us-central1/unregistered")).status,
+  (await local(5001, "/" + project + "/asia-east1/unregistered")).status,
   404,
 );
 console.log(
