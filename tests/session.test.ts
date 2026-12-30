@@ -128,3 +128,22 @@ test("rejects a zero-sample good reading", () => {
     ),
   ).toThrow();
 });
+
+test("preserves four unavailable readings without substituting zero or stress", () => {
+  const missing = {
+    quality: "unavailable",
+    sampleCount: 0,
+    value: null,
+    unavailableReason: "no-contact",
+  };
+  const unavailable = {
+    ...result,
+    metrics: {
+      heartRate: { ...metrics.heartRate, ...missing },
+      spo2: { ...metrics.spo2, ...missing },
+      skinTemperature: { ...metrics.skinTemperature, ...missing },
+      gsr: { ...metrics.gsr, ...missing },
+    },
+  };
+  expect(parseEvent(encode(unavailable))).toStrictEqual(unavailable);
+});
